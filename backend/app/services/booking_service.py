@@ -15,6 +15,14 @@ class BookableEvent(Protocol):
     seats_available: int
 
 
+class CancellableBooking(Protocol):
+    """Minimal booking contract required for cancellation."""
+
+    user_id: int
+    tickets: int
+    status: str
+
+
 class InsufficientSeatsError(Exception):
     """Raised when requested ticket count exceeds available seats."""
 
@@ -25,6 +33,18 @@ class InvalidTicketCountError(Exception):
 
 class PastEventBookingError(Exception):
     """Raised when attempting to book an event that has already started or passed."""
+
+
+class BookingPermissionError(Exception):
+    """Raised when a user attempts to cancel someone else's booking."""
+
+
+class CancellationWindowClosedError(Exception):
+    """Raised when attempting to cancel a booking at or after event start time."""
+
+
+class BookingAlreadyCancelledError(Exception):
+    """Raised when attempting to cancel a booking that is already cancelled."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +86,25 @@ class BookingService:
             tickets=tickets,
             booked_at=now,
         )
+
+    def cancel_booking(
+        self,
+        booking: CancellableBooking,
+        event: BookableEvent,
+        user_id: int,
+    ) -> None:
+        """Validate cancellation rules, mark booking cancelled, and restore seats."""
+        if booking.user_id != user_id:
+            raise BookingPermissionError("Only the user who made this booking can cancel it.")
+        if booking.status == "cancelled":
+            raise BookingAlreadyCancelledError("Booking has already been cancelled.")
+        if _to_utc(event.date_time) <= datetime.now(timezone.utc):
+            raise CancellationWindowClosedError(
+                "Cannot cancel a booking at or after the event start time."
+            )
+
+        booking.status = "cancelled"
+        event.seats_available += booking.tickets
 
     def _validate_booking_request(
         self,
