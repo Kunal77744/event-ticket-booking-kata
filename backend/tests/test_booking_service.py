@@ -5,7 +5,10 @@ from types import SimpleNamespace
 import pytest
 
 from app.services.booking_service import (
+    BookingAlreadyCancelledError,
+    BookingPermissionError,
     BookingService,
+    CancellationWindowClosedError,
     InsufficientSeatsError,
     InvalidTicketCountError,
     PastEventBookingError,
@@ -22,6 +25,18 @@ def _make_event(*, days_offset: int = 7, seats_available: int = 10, ticket_price
         date_time=datetime.now(timezone.utc) + timedelta(days=days_offset),
         ticket_price=ticket_price,
         seats_available=seats_available,
+    )
+
+
+def _make_booking(*, user_id: int = 42, event_id: int = 1, tickets: int = 3, status: str = "confirmed") -> SimpleNamespace:
+    return SimpleNamespace(
+        id=101,
+        user_id=user_id,
+        event_id=event_id,
+        tickets=tickets,
+        total_price=Decimal("1500.00"),
+        booked_at=datetime.now(timezone.utc) - timedelta(hours=1),
+        status=status,
     )
 
 
@@ -68,3 +83,50 @@ def test_valid_booking_calculates_total_price_and_decrements_seats():
     assert booking.tickets == 3
     assert booking.total_price == Decimal("1351.50")
     assert booking.status == "confirmed"
+
+
+def test_cancel_booking_by_non_owner_fails_and_leaves_state_unchanged():
+    future_event = _make_event(seats_available=7)
+    booking = _make_booking(user_id=42, tickets=3, status="confirmed")
+    service = BookingService()
+
+    with pytest.raises(BookingPermissionError):
+        service.cancel_booking(booking=booking, event=future_event, user_id=99)
+
+    assert booking.status == "confirmed"
+    assert future_event.seats_available == 7
+
+
+def test_cancel_booking_after_event_start_fails_and_leaves_state_unchanged():
+    started_event = _make_event(days_offset=-1, seats_available=7)
+    booking = _make_booking(user_id=42, tickets=3, status="confirmed")
+    service = BookingService()
+
+    with pytest.raises(CancellationWindowClosedError):
+        service.cancel_booking(booking=booking, event=started_event, user_id=42)
+
+    assert booking.status == "confirmed"
+    assert started_event.seats_available == 7
+
+
+def test_cancel_booking_before_event_start_marks_cancelled_and_restores_seats():
+    future_event = _make_event(seats_available=7)
+    booking = _make_booking(user_id=42, tickets=3, status="confirmed")
+    service = BookingService()
+
+    service.cancel_booking(booking=booking, event=future_event, user_id=42)
+
+    assert booking.status == "cancelled"
+    assert future_event.seats_available == 10
+
+
+def test_cancel_already_cancelled_booking_fails_and_does_not_restore_seats_again():
+    future_event = _make_event(seats_available=10)
+    booking = _make_booking(user_id=42, tickets=3, status="cancelled")
+    service = BookingService()
+
+    with pytest.raises(BookingAlreadyCancelledError):
+        service.cancel_booking(booking=booking, event=future_event, user_id=42)
+
+    assert booking.status == "cancelled"
+    assert future_event.seats_available == 10
