@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Protocol
+from typing import Literal, Protocol
+
+BookingStatus = Literal["confirmed", "cancelled"]
 
 
 class BookableEvent(Protocol):
@@ -34,7 +36,14 @@ class BookingRecord:
     tickets: int
     total_price: Decimal
     booked_at: datetime
-    status: str = "confirmed"
+    status: BookingStatus = "confirmed"
+
+
+def _to_utc(dt: datetime) -> datetime:
+    """Normalize a naive or timezone-aware datetime to UTC."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 class BookingService:
@@ -47,20 +56,26 @@ class BookingService:
         tickets: int,
     ) -> BookingRecord:
         """Validate booking rules, reserve seats, and return a confirmed booking record."""
-        self._ensure_valid_ticket_count(tickets)
-        self._ensure_event_upcoming(event)
-        self._ensure_seats_available(event, tickets)
+        now = datetime.now(timezone.utc)
+        self._validate_booking_request(event=event, tickets=tickets, now=now)
 
         event.seats_available -= tickets
-        total_price = event.ticket_price * tickets
-        return BookingRecord(
+        return self._build_confirmed_booking(
+            event=event,
             user_id=user_id,
-            event_id=event.id,
             tickets=tickets,
-            total_price=total_price,
-            booked_at=datetime.now(timezone.utc),
-            status="confirmed",
+            booked_at=now,
         )
+
+    def _validate_booking_request(
+        self,
+        event: BookableEvent,
+        tickets: object,
+        now: datetime,
+    ) -> None:
+        self._ensure_valid_ticket_count(tickets)
+        self._ensure_event_upcoming(event, now)
+        self._ensure_seats_available(event, tickets)  # type: ignore[arg-type]
 
     @staticmethod
     def _ensure_valid_ticket_count(tickets: object) -> None:
@@ -68,14 +83,11 @@ class BookingService:
             raise InvalidTicketCountError("Ticket count must be a whole number of at least 1.")
 
     @staticmethod
-    def _ensure_event_upcoming(event: BookableEvent) -> None:
-        event_dt = event.date_time
-        if event_dt.tzinfo is None:
-            event_dt = event_dt.replace(tzinfo=timezone.utc)
-        else:
-            event_dt = event_dt.astimezone(timezone.utc)
-        if event_dt <= datetime.now(timezone.utc):
-            raise PastEventBookingError("Cannot book tickets for an event that has already started or passed.")
+    def _ensure_event_upcoming(event: BookableEvent, now: datetime) -> None:
+        if _to_utc(event.date_time) <= now:
+            raise PastEventBookingError(
+                "Cannot book tickets for an event that has already started or passed."
+            )
 
     @staticmethod
     def _ensure_seats_available(event: BookableEvent, tickets: int) -> None:
@@ -83,3 +95,20 @@ class BookingService:
             raise InsufficientSeatsError(
                 f"Requested {tickets} tickets, but only {event.seats_available} seats are available."
             )
+
+    @staticmethod
+    def _build_confirmed_booking(
+        event: BookableEvent,
+        user_id: int,
+        tickets: int,
+        booked_at: datetime,
+    ) -> BookingRecord:
+        total_price = event.ticket_price * tickets
+        return BookingRecord(
+            user_id=user_id,
+            event_id=event.id,
+            tickets=tickets,
+            total_price=total_price,
+            booked_at=booked_at,
+            status="confirmed",
+        )
