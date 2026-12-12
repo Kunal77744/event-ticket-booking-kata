@@ -4,6 +4,8 @@ from decimal import Decimal
 from typing import Literal, Protocol
 
 BookingStatus = Literal["confirmed", "cancelled"]
+CONFIRMED_STATUS: BookingStatus = "confirmed"
+CANCELLED_STATUS: BookingStatus = "cancelled"
 
 
 class BookableEvent(Protocol):
@@ -56,7 +58,7 @@ class BookingRecord:
     tickets: int
     total_price: Decimal
     booked_at: datetime
-    status: BookingStatus = "confirmed"
+    status: BookingStatus = CONFIRMED_STATUS
 
 
 def _to_utc(dt: datetime) -> datetime:
@@ -66,8 +68,13 @@ def _to_utc(dt: datetime) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
+def _has_event_started(event: BookableEvent, now: datetime) -> bool:
+    """Return True when the event start time is at or before the given UTC instant."""
+    return _to_utc(event.date_time) <= now
+
+
 class BookingService:
-    """Handles ticket booking domain rules."""
+    """Handles ticket booking and cancellation domain rules."""
 
     def create_booking(
         self,
@@ -94,16 +101,15 @@ class BookingService:
         user_id: int,
     ) -> None:
         """Validate cancellation rules, mark booking cancelled, and restore seats."""
-        if booking.user_id != user_id:
-            raise BookingPermissionError("Only the user who made this booking can cancel it.")
-        if booking.status == "cancelled":
-            raise BookingAlreadyCancelledError("Booking has already been cancelled.")
-        if _to_utc(event.date_time) <= datetime.now(timezone.utc):
-            raise CancellationWindowClosedError(
-                "Cannot cancel a booking at or after the event start time."
-            )
+        now = datetime.now(timezone.utc)
+        self._validate_cancellation_request(
+            booking=booking,
+            event=event,
+            user_id=user_id,
+            now=now,
+        )
 
-        booking.status = "cancelled"
+        booking.status = CANCELLED_STATUS
         event.seats_available += booking.tickets
 
     def _validate_booking_request(
@@ -116,6 +122,17 @@ class BookingService:
         self._ensure_event_upcoming(event, now)
         self._ensure_seats_available(event, tickets)  # type: ignore[arg-type]
 
+    def _validate_cancellation_request(
+        self,
+        booking: CancellableBooking,
+        event: BookableEvent,
+        user_id: int,
+        now: datetime,
+    ) -> None:
+        self._ensure_booking_owner(booking, user_id)
+        self._ensure_not_already_cancelled(booking)
+        self._ensure_cancellation_window_open(event, now)
+
     @staticmethod
     def _ensure_valid_ticket_count(tickets: object) -> None:
         if isinstance(tickets, bool) or not isinstance(tickets, int) or tickets < 1:
@@ -123,7 +140,7 @@ class BookingService:
 
     @staticmethod
     def _ensure_event_upcoming(event: BookableEvent, now: datetime) -> None:
-        if _to_utc(event.date_time) <= now:
+        if _has_event_started(event, now):
             raise PastEventBookingError(
                 "Cannot book tickets for an event that has already started or passed."
             )
@@ -133,6 +150,23 @@ class BookingService:
         if tickets > event.seats_available:
             raise InsufficientSeatsError(
                 f"Requested {tickets} tickets, but only {event.seats_available} seats are available."
+            )
+
+    @staticmethod
+    def _ensure_booking_owner(booking: CancellableBooking, user_id: int) -> None:
+        if booking.user_id != user_id:
+            raise BookingPermissionError("Only the user who made this booking can cancel it.")
+
+    @staticmethod
+    def _ensure_not_already_cancelled(booking: CancellableBooking) -> None:
+        if booking.status == CANCELLED_STATUS:
+            raise BookingAlreadyCancelledError("Booking has already been cancelled.")
+
+    @staticmethod
+    def _ensure_cancellation_window_open(event: BookableEvent, now: datetime) -> None:
+        if _has_event_started(event, now):
+            raise CancellationWindowClosedError(
+                "Cannot cancel a booking at or after the event start time."
             )
 
     @staticmethod
@@ -149,5 +183,5 @@ class BookingService:
             tickets=tickets,
             total_price=total_price,
             booked_at=booked_at,
-            status="confirmed",
+            status=CONFIRMED_STATUS,
         )
