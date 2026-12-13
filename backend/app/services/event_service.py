@@ -66,7 +66,7 @@ class EventService:
         return list(db.scalars(stmt).all())
 
     def search_events(self, db: Session, filters: EventSearchFilters) -> list[Event]:
-        stmt = select(Event)
+        stmt = select(Event).where(Event.date_time > now_naive_utc())
 
         if filters.name:
             stmt = stmt.where(Event.name.ilike(f"%{filters.name.strip()}%"))
