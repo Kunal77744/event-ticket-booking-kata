@@ -103,25 +103,32 @@ The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests 
 
 ## Screenshots
 
-> Add captured UI screenshots under `docs/screenshots/` and link them below once you run the local dev servers:
+### Login & Registration
+![Auth Screen](docs/screenshots/auth.png)
 
-- **Login & Registration**: `![Auth Screen](docs/screenshots/auth.png)`
-- **Upcoming Events & Search Filters**: `![Events Dashboard](docs/screenshots/events-dashboard.png)`
-- **Ticket Booking**: `![Book Tickets](docs/screenshots/book-tickets.png)`
-- **My Bookings & Cancellation**: `![My Bookings](docs/screenshots/my-bookings.png)`
-- **Admin Event Management**: `![Admin Panel](docs/screenshots/admin-panel.png)`
+### Upcoming Events & Search Filters
+![Events Dashboard](docs/screenshots/events-dashboard.png)
+
+### Ticket Booking Flow
+![Book Tickets](docs/screenshots/book-tickets.png)
+
+### My Bookings & Cancellation
+![My Bookings](docs/screenshots/my-bookings.png)
+
+### Admin Event Management
+![Admin Panel](docs/screenshots/admin-panel.png)
 
 ---
 
 ## My AI Usage
 
 ### Tools Used
-- **Antigravity** (AI coding assistant powered by Gemini)
+- **Antigravity** (agentic coding environment) powered by **Gemini**
 
 ### How AI Was Used
-- **Strict TDD Cycles**: Used Antigravity to write failing tests first (**Red**), implement only the minimal code required to pass them (**Green**), and then refactor into cohesive services, hooks, and components (**Refactor**).
-- **Backend & Frontend Implementation**: Assisted with structuring FastAPI routers, SQLAlchemy models, Pydantic schemas, `BookingService` domain rules, React components, Tailwind styling, and Vitest test suites.
-- **Git Discipline**: Every AI-assisted commit includes a `Co-authored-by: Antigravity <antigravity@users.noreply.github.com>` trailer, and raw session transcripts are preserved in `prompts/`.
+- **Strict TDD Cycles**: Used Antigravity and Gemini to write failing tests first (**Red**), implement only the minimal code required to pass them (**Green**), and then refactor into cohesive services, hooks, and components (**Refactor**).
+- **Backend & Frontend Implementation**: Assisted with structuring FastAPI routers, SQLAlchemy models, Pydantic schemas, `BookingService` domain rules, React components, Tailwind styling, Vitest test suites, and Playwright screenshot verification.
+- **Git Discipline**: Every AI-assisted commit includes a `Co-authored-by: Antigravity <antigravity@users.noreply.github.com>` trailer, and raw unedited session transcripts are preserved in `prompts/`.
 
 ### Reflection on Impact and Limitations
 - **Impact**: Following Red-Green-Refactor with an AI assistant kept each commit small, verifiable, and focused, while speeding up test-case enumeration (such as `bool` vs `int` edge cases in Python, UTC naive/aware normalization for SQLite vs PostgreSQL, and React Testing Library queries).
