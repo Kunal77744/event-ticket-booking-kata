@@ -99,17 +99,17 @@ The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests 
 ## Test Report
 
 ### Backend (`pytest -v --tb=short` inside `backend/`)
-- **Result**: **38 passed** (0 failed)
+- **Result**: **39 passed** (0 failed)
 - **Breakdown**:
   - `tests/test_booking_service.py`: 11 unit tests covering seat availability, whole-number validation, past-event rejection, pricing calculation, ownership checks, cancellation window, seat restoration, and duplicate cancellation prevention.
   - `tests/test_auth_api.py`: 7 integration tests covering registration, `EmailStr` validation, duplicate email rejection, JWT issuance, invalid login rejection, enforcing `role="user"` on public registration, and idempotent startup admin creation.
-  - `tests/test_events_api.py`: 7 integration tests covering admin role enforcement, unique `event_code` on create/update, `409 Conflict` when deleting events with bookings, upcoming event listing, search filters, default past-event exclusion in search, and idempotent demo seeding.
+  - `tests/test_events_api.py`: 8 integration tests covering admin role enforcement, unique `event_code` on create/update, `409 Conflict` when deleting events with bookings, upcoming event listing (`include_past=true` for admins only), search filters, default past-event exclusion in search, and idempotent demo seeding.
   - `tests/test_bookings_api.py`: 11 integration & concurrency tests covering `StrictInt` ticket counts, atomic ticket booking (preventing concurrent overselling), `My Bookings`, admin-only seat addition + validation, ownership-enforced atomic cancellation (preventing double seat restoration), and late-cancellation rejection.
   - `tests/test_deployment.py`: 2 deployment-readiness tests verifying CORS preflight headers and `email-validator` dependency in `requirements.txt`.
 - **Database Isolation**: Integration tests use per-test file-based SQLite databases (`tmp_path / "test_ticket_booking.db"`).
 
 ### Frontend (`npm test` & `npm run build` inside `frontend/`)
-- **Vitest + React Testing Library (`npm test`)**: **8 passed** (`Test Files 2 passed (2)`, `Tests 8 passed (8)`) covering `buildApiUrl` (`VITE_API_URL`), registration/login, search/filter controls, ticket booking + disabled states & UTC badges for sold-out/started events, second-free date formatting + local `datetime-local` conversion, `My Bookings` cancellation, and Admin event/seat controls.
+- **Vitest + React Testing Library (`npm test`)**: **9 passed** (`Test Files 2 passed (2)`, `Tests 9 passed (9)`) covering `buildApiUrl` (`VITE_API_URL`) & `buildEventsListPath` (`include_past`), registration/login, search/filter controls, ticket booking + floating confirmation popup toast with Dismiss, disabled states & UTC badges for sold-out/started events, second-free date formatting + local `datetime-local` conversion, `My Bookings` cancellation, and Admin event/seat controls.
 - **Production Build (`npm run build`)**: `vite build` succeeded cleanly (`dist/index.html`, CSS, and JS bundles generated).
 
 ---
