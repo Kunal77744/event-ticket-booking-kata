@@ -62,8 +62,9 @@ class EventService:
         db.refresh(event)
         return event
 
-    def list_upcoming_events(self, db: Session) -> list[Event]:
-        stmt = self._upcoming_events_query().order_by(Event.date_time.asc())
+    def list_upcoming_events(self, db: Session, *, include_past: bool = False) -> list[Event]:
+        base = select(Event) if include_past else self._upcoming_events_query()
+        stmt = base.order_by(Event.date_time.asc())
         return list(db.scalars(stmt).all())
 
     def search_events(self, db: Session, filters: EventSearchFilters) -> list[Event]:

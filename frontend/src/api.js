@@ -48,8 +48,12 @@ export function loginUser(payload) {
   return requestJson('/api/auth/login', { method: 'POST', body: payload });
 }
 
-export function fetchUpcomingEvents(token) {
-  return requestJson('/api/events', { token });
+export function buildEventsListPath(includePast = false) {
+  return includePast ? '/api/events?include_past=true' : '/api/events';
+}
+
+export function fetchUpcomingEvents(token, { includePast = false } = {}) {
+  return requestJson(buildEventsListPath(includePast), { token });
 }
 
 export function searchEvents(token, filters) {

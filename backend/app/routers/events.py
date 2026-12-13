@@ -36,11 +36,15 @@ def create_event(
 
 @router.get("", response_model=list[EventResponse])
 def list_upcoming_events(
+    include_past: bool = Query(default=False),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[Event]:
-    """List all upcoming events."""
-    return event_service.list_upcoming_events(db)
+    """List upcoming events (or all events when include_past=true is requested by an admin)."""
+    return event_service.list_upcoming_events(
+        db,
+        include_past=include_past and current_user.role == "admin",
+    )
 
 
 @router.get("/search", response_model=list[EventResponse])

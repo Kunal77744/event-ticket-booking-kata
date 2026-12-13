@@ -44,7 +44,8 @@ export function useBookingApp() {
   const loadEvents = useCallback(async (activeToken) => {
     if (!activeToken) return;
     try {
-      setEvents(await fetchUpcomingEvents(activeToken));
+      const includePast = decodeTokenRole(activeToken) === 'admin';
+      setEvents(await fetchUpcomingEvents(activeToken, { includePast }));
     } catch (err) {
       setError(err.message);
     }
