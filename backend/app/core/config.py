@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60
     admin_email: str | None = None
     admin_password: str | None = None
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def parsed_cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

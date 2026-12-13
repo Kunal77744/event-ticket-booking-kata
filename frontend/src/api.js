@@ -1,3 +1,8 @@
+export function buildApiUrl(path, baseUrl = import.meta.env.VITE_API_URL || '') {
+  const normalizedBase = baseUrl.trim().replace(/\/+$/, '');
+  return normalizedBase ? `${normalizedBase}${path}` : path;
+}
+
 async function requestJson(url, { method = 'GET', token, body } = {}) {
   const headers = {};
   if (token) {
@@ -7,7 +12,7 @@ async function requestJson(url, { method = 'GET', token, body } = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(url, {
+  const response = await fetch(buildApiUrl(url), {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
