@@ -1,7 +1,9 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Protocol
+
+from app.core.datetime_utils import now_utc, to_utc
 
 BookingStatus = Literal["confirmed", "cancelled"]
 CONFIRMED_STATUS: BookingStatus = "confirmed"
@@ -61,16 +63,9 @@ class BookingRecord:
     status: BookingStatus = CONFIRMED_STATUS
 
 
-def _to_utc(dt: datetime) -> datetime:
-    """Normalize a naive or timezone-aware datetime to UTC."""
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
-
-
 def _has_event_started(event: BookableEvent, now: datetime) -> bool:
     """Return True when the event start time is at or before the given UTC instant."""
-    return _to_utc(event.date_time) <= now
+    return to_utc(event.date_time) <= now
 
 
 class BookingService:
@@ -83,7 +78,7 @@ class BookingService:
         tickets: int,
     ) -> BookingRecord:
         """Validate booking rules, reserve seats, and return a confirmed booking record."""
-        now = datetime.now(timezone.utc)
+        now = now_utc()
         self._validate_booking_request(event=event, tickets=tickets, now=now)
 
         event.seats_available -= tickets
@@ -101,7 +96,7 @@ class BookingService:
         user_id: int,
     ) -> None:
         """Validate cancellation rules, mark booking cancelled, and restore seats."""
-        now = datetime.now(timezone.utc)
+        now = now_utc()
         self._validate_cancellation_request(
             booking=booking,
             event=event,

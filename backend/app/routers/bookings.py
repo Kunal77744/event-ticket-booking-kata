@@ -1,10 +1,9 @@
-from datetime import timezone
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.datetime_utils import to_naive_utc
 from app.core.security import get_current_user, require_admin
 from app.models.booking import Booking
 from app.models.event import Event
@@ -20,9 +19,11 @@ from app.services.booking_service import (
     InvalidTicketCountError,
     PastEventBookingError,
 )
+from app.services.event_service import EventNotFoundError, EventService
 
 router = APIRouter(prefix="/api", tags=["bookings"])
 booking_service = BookingService()
+event_service = EventService()
 
 
 @router.post(
@@ -37,16 +38,15 @@ def book_tickets(
     current_user: User = Depends(get_current_user),
 ) -> Booking:
     """Book tickets for an upcoming event."""
-    event = db.get(Event, event_id)
-    if event is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
-
     try:
+        event = event_service.get_event_or_raise(db, event_id)
         record = booking_service.create_booking(
             event=event,
             user_id=current_user.id,
             tickets=payload.tickets,  # type: ignore[arg-type]
         )
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except (InvalidTicketCountError, PastEventBookingError, InsufficientSeatsError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
@@ -55,7 +55,7 @@ def book_tickets(
         event_id=record.event_id,
         tickets=record.tickets,
         total_price=record.total_price,
-        booked_at=record.booked_at.astimezone(timezone.utc).replace(tzinfo=None),
+        booked_at=to_naive_utc(record.booked_at),
         status=record.status,
     )
     db.add(booking)
@@ -72,14 +72,10 @@ def add_seats(
     _: User = Depends(require_admin),
 ) -> Event:
     """Add seats to an event (Admin only)."""
-    event = db.get(Event, event_id)
-    if event is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
-
-    event.seats_available += payload.seats
-    db.commit()
-    db.refresh(event)
-    return event
+    try:
+        return event_service.add_seats(db, event_id, payload.seats)
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.get("/bookings/me", response_model=list[BookingResponse])
@@ -107,16 +103,15 @@ def cancel_booking(
     if booking is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found.")
 
-    event = db.get(Event, booking.event_id)
-    if event is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
-
     try:
+        event = event_service.get_event_or_raise(db, booking.event_id)
         booking_service.cancel_booking(
             booking=booking,
             event=event,
             user_id=current_user.id,
         )
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except BookingPermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except BookingAlreadyCancelledError as exc:

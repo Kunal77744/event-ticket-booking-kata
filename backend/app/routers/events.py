@@ -1,8 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,18 +9,15 @@ from app.core.security import get_current_user, require_admin
 from app.models.event import Event
 from app.models.user import User
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.services.event_service import (
+    DuplicateEventCodeError,
+    EventNotFoundError,
+    EventSearchFilters,
+    EventService,
+)
 
 router = APIRouter(prefix="/api/events", tags=["events"])
-
-
-def _to_naive_utc(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        return dt
-    return dt.astimezone(timezone.utc).replace(tzinfo=None)
-
-
-def _now_naive_utc() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+event_service = EventService()
 
 
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
@@ -31,26 +27,10 @@ def create_event(
     _: User = Depends(require_admin),
 ) -> Event:
     """Create a new event (Admin only)."""
-    existing = db.scalar(select(Event).where(Event.event_code == payload.event_code))
-    if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Event code '{payload.event_code}' already exists.",
-        )
-
-    event = Event(
-        event_code=payload.event_code,
-        name=payload.name,
-        venue=payload.venue,
-        category=payload.category,
-        date_time=_to_naive_utc(payload.date_time),
-        ticket_price=payload.ticket_price,
-        seats_available=payload.seats_available,
-    )
-    db.add(event)
-    db.commit()
-    db.refresh(event)
-    return event
+    try:
+        return event_service.create_event(db, payload)
+    except DuplicateEventCodeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.get("", response_model=list[EventResponse])
@@ -59,9 +39,7 @@ def list_upcoming_events(
     _: User = Depends(get_current_user),
 ) -> list[Event]:
     """List all upcoming events."""
-    now = _now_naive_utc()
-    stmt = select(Event).where(Event.date_time > now).order_by(Event.date_time.asc())
-    return list(db.scalars(stmt).all())
+    return event_service.list_upcoming_events(db)
 
 
 @router.get("/search", response_model=list[EventResponse])
@@ -77,24 +55,16 @@ def search_events(
     _: User = Depends(get_current_user),
 ) -> list[Event]:
     """Search events by name, venue, category, date range, or price range."""
-    stmt = select(Event)
-
-    if name:
-        stmt = stmt.where(Event.name.ilike(f"%{name.strip()}%"))
-    if venue:
-        stmt = stmt.where(Event.venue.ilike(f"%{venue.strip()}%"))
-    if category:
-        stmt = stmt.where(Event.category.ilike(category.strip()))
-    if start_date is not None:
-        stmt = stmt.where(Event.date_time >= _to_naive_utc(start_date))
-    if end_date is not None:
-        stmt = stmt.where(Event.date_time <= _to_naive_utc(end_date))
-    if min_price is not None:
-        stmt = stmt.where(Event.ticket_price >= min_price)
-    if max_price is not None:
-        stmt = stmt.where(Event.ticket_price <= max_price)
-
-    return list(db.scalars(stmt.order_by(Event.date_time.asc())).all())
+    filters = EventSearchFilters(
+        name=name,
+        venue=venue,
+        category=category,
+        start_date=start_date,
+        end_date=end_date,
+        min_price=min_price,
+        max_price=max_price,
+    )
+    return event_service.search_events(db, filters)
 
 
 @router.put("/{event_id}", response_model=EventResponse)
@@ -105,30 +75,12 @@ def update_event(
     _: User = Depends(require_admin),
 ) -> Event:
     """Update an existing event (Admin only)."""
-    event = db.get(Event, event_id)
-    if event is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
-
-    duplicate = db.scalar(
-        select(Event).where(Event.event_code == payload.event_code, Event.id != event_id)
-    )
-    if duplicate is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Event code '{payload.event_code}' already exists.",
-        )
-
-    event.event_code = payload.event_code
-    event.name = payload.name
-    event.venue = payload.venue
-    event.category = payload.category
-    event.date_time = _to_naive_utc(payload.date_time)
-    event.ticket_price = payload.ticket_price
-    event.seats_available = payload.seats_available
-
-    db.commit()
-    db.refresh(event)
-    return event
+    try:
+        return event_service.update_event(db, event_id, payload)
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except DuplicateEventCodeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -138,10 +90,8 @@ def delete_event(
     _: User = Depends(require_admin),
 ) -> Response:
     """Delete an event (Admin only)."""
-    event = db.get(Event, event_id)
-    if event is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
-
-    db.delete(event)
-    db.commit()
+    try:
+        event_service.delete_event(db, event_id)
+    except EventNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
