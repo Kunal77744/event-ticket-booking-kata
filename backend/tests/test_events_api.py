@@ -186,3 +186,29 @@ def test_seed_demo_data_is_idempotent(db_session: Session):
     assert any(e.seats_available > 0 and e.date_time > now_naive_utc() for e in events)
     assert any(e.seats_available == 0 and e.date_time > now_naive_utc() for e in events)
     assert any(e.date_time <= now_naive_utc() for e in events)
+
+
+def test_list_events_with_include_past_allows_admin_and_ignores_non_admin(
+    client: TestClient,
+    db_session: Session,
+):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client, db_session)
+    client.post(
+        "/api/events",
+        json=_event_payload(event_code="PAST-ADM", days_offset=-2),
+        headers=admin_headers,
+    )
+    client.post(
+        "/api/events",
+        json=_event_payload(event_code="FUT-ADM", days_offset=5),
+        headers=admin_headers,
+    )
+
+    user_res = client.get("/api/events?include_past=true", headers=user_headers)
+    admin_res = client.get("/api/events?include_past=true", headers=admin_headers)
+
+    assert user_res.status_code == 200
+    assert [e["event_code"] for e in user_res.json()] == ["FUT-ADM"]
+
+    assert admin_res.status_code == 200
+    assert [e["event_code"] for e in admin_res.json()] == ["PAST-ADM", "FUT-ADM"]

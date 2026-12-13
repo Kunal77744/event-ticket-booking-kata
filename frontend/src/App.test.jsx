@@ -217,7 +217,7 @@ describe('Event Ticket Booking SPA', () => {
     const user = userEvent.setup();
     localStorage.setItem('token', makeJwt({ sub: '1', role: 'admin' }));
     global.fetch = vi.fn((url, options = {}) => {
-      if (url.endsWith('/api/events') && (!options.method || options.method === 'GET')) {
+      if (url.includes('/api/events') && (!options.method || options.method === 'GET')) {
         return jsonResponse([
           {
             id: 7,
