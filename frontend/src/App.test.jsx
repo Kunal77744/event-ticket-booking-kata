@@ -246,7 +246,7 @@ describe('Event Ticket Booking SPA', () => {
     render(<App />);
 
     expect(await screen.findByText('Admin Event')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /admin/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /admin: manage events/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /create event/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add seats/i })).toBeInTheDocument();
