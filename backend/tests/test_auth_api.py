@@ -69,3 +69,39 @@ def test_register_ignores_admin_role_in_payload_and_assigns_user_role(client: Te
 
     assert response.status_code == 201
     assert response.json()["role"] == "user"
+
+
+def test_register_rejects_invalid_email_format(client: TestClient):
+    response = register_user(
+        client,
+        name="Bad Email",
+        email="not-an-email",
+        password="Password123!",
+    )
+
+    assert response.status_code == 422
+
+
+def test_startup_admin_creation_is_idempotent(client: TestClient, db_session, monkeypatch):
+    from sqlalchemy import func, select
+
+    from app.core.config import settings
+    from app.core.seed import ensure_startup_admin
+    from app.models.user import User
+
+    monkeypatch.setattr(settings, "admin_email", "rootadmin@example.com")
+    monkeypatch.setattr(settings, "admin_password", "AdminPass123!")
+
+    ensure_startup_admin(db_session)
+    ensure_startup_admin(db_session)
+
+    count = db_session.scalar(
+        select(func.count(User.id)).where(User.email == "rootadmin@example.com")
+    )
+    assert count == 1
+
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": "rootadmin@example.com", "password": "AdminPass123!"},
+    )
+    assert login_res.status_code == 200

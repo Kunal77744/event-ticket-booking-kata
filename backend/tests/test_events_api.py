@@ -149,3 +149,40 @@ def test_search_events_excludes_past_events_by_default(client: TestClient, db_se
 
     assert response.status_code == 200
     assert [e["event_code"] for e in response.json()] == ["FUT-ROCK"]
+
+
+def test_delete_event_with_bookings_returns_409_conflict(client: TestClient, db_session: Session):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client, db_session)
+    event = client.post(
+        "/api/events",
+        json=_event_payload(event_code="DEL-BOOKED", seats_available=5),
+        headers=admin_headers,
+    ).json()
+
+    book_res = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 1},
+        headers=user_headers,
+    )
+    assert book_res.status_code == 201
+
+    delete_res = client.delete(f"/api/events/{event['id']}", headers=admin_headers)
+    assert delete_res.status_code == 409
+
+
+def test_seed_demo_data_is_idempotent(db_session: Session):
+    from sqlalchemy import select
+
+    from app.core.datetime_utils import now_naive_utc
+    from app.core.seed import seed_demo_data
+    from app.models.event import Event
+
+    seed_demo_data(db_session)
+    first_count = len(db_session.scalars(select(Event)).all())
+    seed_demo_data(db_session)
+    events = list(db_session.scalars(select(Event)).all())
+
+    assert len(events) == first_count
+    assert any(e.seats_available > 0 and e.date_time > now_naive_utc() for e in events)
+    assert any(e.seats_available == 0 and e.date_time > now_naive_utc() for e in events)
+    assert any(e.date_time <= now_naive_utc() for e in events)
