@@ -127,3 +127,22 @@ def test_search_events_filters_by_name_venue_category_date_and_price(client: Tes
     assert by_category.status_code == 200 and [e["event_code"] for e in by_category.json()] == ["ROCK-1"]
     assert by_price.status_code == 200 and [e["event_code"] for e in by_price.json()] == ["ROCK-1"]
     assert by_date.status_code == 200 and [e["event_code"] for e in by_date.json()] == ["TECH-1"]
+
+
+def test_search_events_excludes_past_events_by_default(client: TestClient):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client)
+    client.post(
+        "/api/events",
+        json=_event_payload(event_code="PAST-ROCK", name="Rock Classic", days_offset=-3),
+        headers=admin_headers,
+    )
+    client.post(
+        "/api/events",
+        json=_event_payload(event_code="FUT-ROCK", name="Rock Live", days_offset=5),
+        headers=admin_headers,
+    )
+
+    response = client.get("/api/events/search?name=Rock", headers=user_headers)
+
+    assert response.status_code == 200
+    assert [e["event_code"] for e in response.json()] == ["FUT-ROCK"]

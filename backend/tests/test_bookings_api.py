@@ -106,3 +106,72 @@ def test_cancel_booking_enforces_ownership_and_restores_seats(client: TestClient
     assert owner_cancel.status_code == 200
     assert owner_cancel.json()["status"] == "cancelled"
     assert duplicate_cancel.status_code in (400, 409)
+
+
+def test_add_seats_rejects_non_positive_seat_counts(client: TestClient):
+    register_user(client, name="Admin", email="admin@example.com", role="admin")
+    admin_headers = login_and_get_headers(client, email="admin@example.com")
+    event = _create_sample_event(client, admin_headers, seats=5)
+
+    zero_res = client.post(
+        f"/api/events/{event['id']}/add-seats",
+        json={"seats": 0},
+        headers=admin_headers,
+    )
+    neg_res = client.post(
+        f"/api/events/{event['id']}/add-seats",
+        json={"seats": -5},
+        headers=admin_headers,
+    )
+
+    assert zero_res.status_code == 422
+    assert neg_res.status_code == 422
+
+
+def test_book_tickets_rejects_invalid_and_insufficient_counts(client: TestClient):
+    register_user(client, name="Buyer", email="buyer@example.com", role="user")
+    register_user(client, name="Admin", email="admin@example.com", role="admin")
+    buyer_headers = login_and_get_headers(client, email="buyer@example.com")
+    admin_headers = login_and_get_headers(client, email="admin@example.com")
+    event = _create_sample_event(client, admin_headers, seats=2)
+
+    zero_book = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 0},
+        headers=buyer_headers,
+    )
+    over_book = client.post(
+        f"/api/events/{event['id']}/book",
+        json={"tickets": 5},
+        headers=buyer_headers,
+    )
+
+    assert zero_book.status_code == 400
+    assert over_book.status_code == 400
+
+
+def test_cancel_booking_after_event_starts_is_rejected(client: TestClient, db_session):
+    from app.models.event import Event
+
+    register_user(client, name="Owner", email="owner@example.com", role="user")
+    register_user(client, name="Admin", email="admin@example.com", role="admin")
+    owner_headers = login_and_get_headers(client, email="owner@example.com")
+    admin_headers = login_and_get_headers(client, email="admin@example.com")
+
+    event_data = _create_sample_event(client, admin_headers, seats=8)
+    booking = client.post(
+        f"/api/events/{event_data['id']}/book",
+        json={"tickets": 2},
+        headers=owner_headers,
+    ).json()
+
+    db_event = db_session.get(Event, event_data["id"])
+    db_event.date_time = (datetime.now(timezone.utc) - timedelta(minutes=5)).replace(tzinfo=None)
+    db_session.commit()
+
+    late_cancel = client.post(
+        f"/api/bookings/{booking['id']}/cancel",
+        headers=owner_headers,
+    )
+
+    assert late_cancel.status_code == 400
