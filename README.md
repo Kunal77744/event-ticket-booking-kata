@@ -92,17 +92,26 @@ The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests 
 ## Test Report
 
 ### Backend (`pytest -v --tb=short` inside `backend/`)
-- **Result**: **36 passed** (0 failed)
+- **Result**: **38 passed** (0 failed)
 - **Breakdown**:
   - `tests/test_booking_service.py`: 11 unit tests covering seat availability, whole-number validation, past-event rejection, pricing calculation, ownership checks, cancellation window, seat restoration, and duplicate cancellation prevention.
   - `tests/test_auth_api.py`: 7 integration tests covering registration, `EmailStr` validation, duplicate email rejection, JWT issuance, invalid login rejection, enforcing `role="user"` on public registration, and idempotent startup admin creation.
   - `tests/test_events_api.py`: 7 integration tests covering admin role enforcement, unique `event_code` on create/update, `409 Conflict` when deleting events with bookings, upcoming event listing, search filters, default past-event exclusion in search, and idempotent demo seeding.
   - `tests/test_bookings_api.py`: 11 integration & concurrency tests covering `StrictInt` ticket counts, atomic ticket booking (preventing concurrent overselling), `My Bookings`, admin-only seat addition + validation, ownership-enforced atomic cancellation (preventing double seat restoration), and late-cancellation rejection.
+  - `tests/test_deployment.py`: 2 deployment-readiness tests verifying CORS preflight headers and `email-validator` dependency in `requirements.txt`.
 - **Database Isolation**: Integration tests use per-test file-based SQLite databases (`tmp_path / "test_ticket_booking.db"`).
 
 ### Frontend (`npm test` & `npm run build` inside `frontend/`)
-- **Vitest + React Testing Library (`npm test`)**: **5 passed** (`Test Files 1 passed (1)`, `Tests 5 passed (5)`) covering registration/login, search/filter controls, ticket booking + disabled states for sold-out/started events, `My Bookings` cancellation, and Admin event/seat controls.
+- **Vitest + React Testing Library (`npm test`)**: **8 passed** (`Test Files 2 passed (2)`, `Tests 8 passed (8)`) covering `buildApiUrl` (`VITE_API_URL`), registration/login, search/filter controls, ticket booking + disabled states & UTC badges for sold-out/started events, second-free date formatting + local `datetime-local` conversion, `My Bookings` cancellation, and Admin event/seat controls.
 - **Production Build (`npm run build`)**: `vite build` succeeded cleanly (`dist/index.html`, CSS, and JS bundles generated).
+
+---
+
+## CI/CD & Cloud Deployment
+
+- **GitHub Actions CI**: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs backend `pytest -v --tb=short` and frontend `npm test && npm run build` on every push and pull request to `main`.
+- **Backend (Render)**: [render.yaml](render.yaml) configures the FastAPI web service (`rootDir: backend`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/api/health`) with `DATABASE_URL`, `JWT_SECRET_KEY`, `CORS_ORIGINS`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+- **Frontend (Vercel / Netlify)**: [frontend/vercel.json](frontend/vercel.json) provides SPA fallback routing; set `VITE_API_URL` (see `frontend/.env.example`) to your deployed backend URL.
 
 ---
 
