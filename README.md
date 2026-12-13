@@ -2,6 +2,13 @@
 
 A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLAlchemy**, **PostgreSQL / file-based SQLite**, and **React + Tailwind CSS**, developed using strict **Test-Driven Development (Red -> Green -> Refactor)**.
 
+## Live Deployment
+
+- **Frontend (Vercel)**: https://event-ticket-booking-kata-plum.vercel.app
+- **Backend API (Render)**: https://event-ticket-booking-kata-tju9.onrender.com
+- **Swagger API Docs**: https://event-ticket-booking-kata-tju9.onrender.com/docs
+- **Health Check**: https://event-ticket-booking-kata-tju9.onrender.com/api/health
+
 ---
 
 ## Architecture
