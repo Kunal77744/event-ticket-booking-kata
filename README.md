@@ -89,10 +89,10 @@ The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests 
 ## Test Report
 
 ### Backend (`pytest -v --tb=short` inside `backend/`)
-- **Result**: **26 passed** (0 failed)
+- **Result**: **27 passed** (0 failed)
 - **Breakdown**:
   - `tests/test_booking_service.py`: 11 unit tests covering seat availability, whole-number validation, past-event rejection, pricing calculation, ownership checks, cancellation window, seat restoration, and duplicate cancellation prevention.
-  - `tests/test_auth_api.py`: 4 integration tests covering registration, duplicate email rejection, JWT issuance, and invalid login rejection.
+  - `tests/test_auth_api.py`: 5 integration tests covering registration, duplicate email rejection, JWT issuance, invalid login rejection, and enforcing `role="user"` on public registration.
   - `tests/test_events_api.py`: 5 integration tests covering admin role enforcement, unique `event_code` on create/update, upcoming event listing, search filters, and default exclusion of past events in search.
   - `tests/test_bookings_api.py`: 6 integration tests covering ticket booking, `My Bookings`, admin-only seat addition + validation, ownership-enforced cancellation, and late-cancellation rejection.
 - **Database Isolation**: Integration tests use per-test file-based SQLite databases (`tmp_path / "test_ticket_booking.db"`).
