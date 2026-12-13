@@ -27,7 +27,7 @@ class AuthService:
             name=payload.name.strip(),
             email=normalized_email,
             hashed_password=hash_password(payload.password),
-            role=payload.role,
+            role="user",
         )
         db.add(user)
         db.commit()
