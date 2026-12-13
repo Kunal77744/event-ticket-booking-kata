@@ -259,4 +259,60 @@ describe('Event Ticket Booking SPA', () => {
       );
     });
   });
+
+  it('shows clear Sold Out and Event Started badges and parses naive UTC timestamps', async () => {
+    localStorage.setItem('token', makeJwt({ sub: '1', role: 'user' }));
+    const naivePastUtc = new Date(Date.now() - 60 * 60 * 1000).toISOString().replace('Z', '');
+    global.fetch = vi.fn((url) => {
+      if (url.endsWith('/api/events')) {
+        return jsonResponse([
+          {
+            id: 1,
+            event_code: 'SOLD-9',
+            name: 'Sold Show',
+            venue: 'Pune',
+            category: 'concert',
+            date_time: futureIso,
+            ticket_price: '300.00',
+            seats_available: 0,
+          },
+          {
+            id: 2,
+            event_code: 'PAST-9',
+            name: 'Started Show',
+            venue: 'Delhi',
+            category: 'theatre',
+            date_time: naivePastUtc,
+            ticket_price: '200.00',
+            seats_available: 12,
+          },
+        ]);
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText('Sold Show')).toBeInTheDocument();
+    expect(screen.getByText('Sold Out')).toBeInTheDocument();
+    expect(screen.getByText('Event Started')).toBeInTheDocument();
+    const bookButtons = screen.getAllByRole('button', { name: /^book$/i });
+    expect(bookButtons[0]).toBeDisabled();
+    expect(bookButtons[1]).toBeDisabled();
+  });
+
+  it('formats dates without seconds and converts UTC to local datetime-local input', async () => {
+    const { formatDateTime, toLocalDateTimeInput } = await import('./utils/format.js');
+    const sample = '2026-12-20T10:30:45';
+    const formatted = formatDateTime(sample);
+    expect(formatted).not.toMatch(/:\d{2}:\d{2}/);
+
+    const localInput = toLocalDateTimeInput(sample);
+    const expectedDate = new Date('2026-12-20T10:30:45Z');
+    const pad = (n) => String(n).padStart(2, '0');
+    const expected = `${expectedDate.getFullYear()}-${pad(expectedDate.getMonth() + 1)}-${pad(
+      expectedDate.getDate()
+    )}T${pad(expectedDate.getHours())}:${pad(expectedDate.getMinutes())}`;
+    expect(localInput).toBe(expected);
+  });
 });

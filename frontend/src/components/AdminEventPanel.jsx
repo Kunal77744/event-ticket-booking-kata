@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EVENT_CATEGORIES } from '../constants.js';
+import { toLocalDateTimeInput } from '../utils/format.js';
 
 const EMPTY_FORM = {
   event_code: '',
@@ -11,11 +12,6 @@ const EMPTY_FORM = {
   seats_available: '50',
 };
 
-function toDateTimeLocal(isoString) {
-  if (!isoString) return '';
-  return new Date(isoString).toISOString().slice(0, 16);
-}
-
 export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) {
   const [form, setForm] = useState(EMPTY_FORM);
 
@@ -26,7 +22,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
         name: editingEvent.name,
         venue: editingEvent.venue,
         category: editingEvent.category,
-        date_time: toDateTimeLocal(editingEvent.date_time),
+        date_time: toLocalDateTimeInput(editingEvent.date_time),
         ticket_price: String(editingEvent.ticket_price),
         seats_available: String(editingEvent.seats_available),
       });
@@ -76,7 +72,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Event Code"
           value={form.event_code}
           onChange={(e) => updateField('event_code', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <input
           type="text"
@@ -84,7 +80,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Event Name"
           value={form.name}
           onChange={(e) => updateField('name', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <input
           type="text"
@@ -92,12 +88,12 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Venue"
           value={form.venue}
           onChange={(e) => updateField('venue', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <select
           value={form.category}
           onChange={(e) => updateField('category', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
         >
           {EVENT_CATEGORIES.map((cat) => (
             <option key={cat.value} value={cat.value}>
@@ -110,7 +106,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           required
           value={form.date_time}
           onChange={(e) => updateField('date_time', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <input
           type="number"
@@ -120,7 +116,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Ticket Price"
           value={form.ticket_price}
           onChange={(e) => updateField('ticket_price', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <input
           type="number"
@@ -129,11 +125,11 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Seats Available"
           value={form.seats_available}
           onChange={(e) => updateField('seats_available', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <button
           type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 transition"
+          className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 transition"
         >
           {editingEvent ? 'Update Event' : 'Create Event'}
         </button>

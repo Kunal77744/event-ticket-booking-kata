@@ -114,9 +114,9 @@ export default function EventFilters({ onSearch, onReset }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
-          <div>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto">
+          <div className="w-full">
             <label htmlFor="filter-start-date" className="block text-xs font-medium text-slate-600 mb-1">
               Start Date
             </label>
@@ -125,10 +125,10 @@ export default function EventFilters({ onSearch, onReset }) {
               type="datetime-local"
               value={filters.start_date}
               onChange={(e) => updateField('start_date', e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
-          <div>
+          <div className="w-full">
             <label htmlFor="filter-end-date" className="block text-xs font-medium text-slate-600 mb-1">
               End Date
             </label>
@@ -137,12 +137,12 @@ export default function EventFilters({ onSearch, onReset }) {
               type="datetime-local"
               value={filters.end_date}
               onChange={(e) => updateField('end_date', e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full md:w-auto justify-end">
           <button
             type="button"
             onClick={handleClear}

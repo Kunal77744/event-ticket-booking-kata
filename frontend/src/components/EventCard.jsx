@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Calendar, MapPin, Tag, Users } from 'lucide-react';
-import { formatDateTime } from '../utils/format.js';
+import { formatDateTime, isEventStarted } from '../utils/format.js';
 
 export default function EventCard({ event, isAdmin, onBook, onEdit, onDelete, onAddSeats }) {
   const [tickets, setTickets] = useState(1);
   const [extraSeats, setExtraSeats] = useState(10);
 
-  const hasStarted = new Date(event.date_time).getTime() <= Date.now();
+  const hasStarted = isEventStarted(event.date_time);
   const isSoldOut = event.seats_available <= 0;
   const bookingDisabled = hasStarted || isSoldOut;
 
@@ -14,32 +14,44 @@ export default function EventCard({ event, isAdmin, onBook, onEdit, onDelete, on
     <article className="rounded-2xl bg-white p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-              {event.event_code}
-            </span>
-            <h3 className="mt-2 text-lg font-bold text-slate-900">{event.name}</h3>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                {event.event_code}
+              </span>
+              {hasStarted && (
+                <span className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                  Event Started
+                </span>
+              )}
+              {isSoldOut && (
+                <span className="inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                  Sold Out
+                </span>
+              )}
+            </div>
+            <h3 className="mt-2 text-lg font-bold text-slate-900 break-words">{event.name}</h3>
           </div>
-          <span className="text-lg font-bold text-slate-900">₹{event.ticket_price}</span>
+          <span className="text-lg font-bold text-slate-900 shrink-0">₹{event.ticket_price}</span>
         </div>
 
         <div className="space-y-1.5 text-sm text-slate-600">
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-slate-400" />
-            <span>{event.venue}</span>
+            <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+            <span className="break-words">{event.venue}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Tag className="h-4 w-4 text-slate-400" />
+            <Tag className="h-4 w-4 shrink-0 text-slate-400" />
             <span className="capitalize">{event.category}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-slate-400" />
+            <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
             <span>{formatDateTime(event.date_time)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-slate-400" />
+            <Users className="h-4 w-4 shrink-0 text-slate-400" />
             <span>
-              {isSoldOut ? 'Sold out' : `${event.seats_available} seats available`}
+              {isSoldOut ? '0 seats left' : `${event.seats_available} seats available`}
             </span>
           </div>
         </div>

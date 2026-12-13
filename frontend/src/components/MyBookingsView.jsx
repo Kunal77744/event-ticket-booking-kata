@@ -16,7 +16,7 @@ export default function MyBookingsView({ bookings, onCancel }) {
             return (
               <div
                 key={booking.id}
-                className="rounded-2xl bg-white p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4"
+                className="rounded-2xl bg-white p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
