@@ -165,6 +165,9 @@ describe('Event Ticket Booking SPA', () => {
       expect.stringContaining('/api/events/1/book'),
       expect.objectContaining({ method: 'POST' })
     );
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent(/booked/i);
+    expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument();
   });
 
   it('displays My Bookings view and allows cancelling a confirmed booking', async () => {

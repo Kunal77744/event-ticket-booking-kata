@@ -21,6 +21,7 @@ export default function App() {
     setEditingEvent,
     error,
     notice,
+    clearMessages,
     loadEvents,
     handleRegister,
     handleLogin,
@@ -55,9 +56,10 @@ export default function App() {
         onLogout={handleLogout}
       />
 
+      <AlertBanner type="info" message={notice} floating onDismiss={clearMessages} />
+      <AlertBanner type="error" message={error} floating onDismiss={clearMessages} />
+
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
-        <AlertBanner type="info" message={notice} />
-        <AlertBanner type="error" message={error} />
 
         {view === 'bookings' ? (
           <MyBookingsView bookings={bookings} onCancel={handleCancelBooking} />

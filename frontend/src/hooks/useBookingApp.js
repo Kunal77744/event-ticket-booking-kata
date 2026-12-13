@@ -66,6 +66,20 @@ export function useBookingApp() {
     }
   }, [token, loadEvents]);
 
+  useEffect(() => {
+    if (!notice && !error) return undefined;
+    const timer = setTimeout(() => {
+      setNotice('');
+      setError('');
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [notice, error]);
+
+  const clearMessages = useCallback(() => {
+    setError('');
+    setNotice('');
+  }, []);
+
   async function handleRegister(payload) {
     const res = await runAction(
       () => registerUser(payload),
@@ -99,11 +113,19 @@ export function useBookingApp() {
   }
 
   async function handleBook(eventId, tickets) {
-    await runAction(async () => {
-      await bookEventTickets(token, eventId, tickets);
+    const booking = await runAction(async () => {
+      const created = await bookEventTickets(token, eventId, tickets);
       await loadEvents(token);
-      return true;
-    }, 'Tickets booked successfully.');
+      return created;
+    });
+    if (booking) {
+      const msg = booking.tickets
+        ? `Booked ${booking.tickets} ${booking.tickets === 1 ? 'ticket' : 'tickets'} (₹${Number(
+            booking.total_price
+          ).toFixed(2)})!`
+        : 'Tickets booked successfully.';
+      setNotice(msg);
+    }
   }
 
   async function handleSaveEvent(payload) {
@@ -162,6 +184,7 @@ export function useBookingApp() {
     setEditingEvent,
     error,
     notice,
+    clearMessages,
     loadEvents: () => loadEvents(token),
     handleRegister,
     handleLogin,
