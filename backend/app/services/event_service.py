@@ -2,10 +2,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.datetime_utils import now_naive_utc, to_naive_utc
+from app.models.booking import Booking
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventUpdate
 
@@ -16,6 +17,10 @@ class EventNotFoundError(Exception):
 
 class DuplicateEventCodeError(Exception):
     """Raised when an event_code is already used by another event."""
+
+
+class EventHasBookingsError(Exception):
+    """Raised when attempting to delete an event that already has bookings."""
 
 
 @dataclass(frozen=True)
@@ -99,12 +104,21 @@ class EventService:
 
     def delete_event(self, db: Session, event_id: int) -> None:
         event = self.get_event_or_raise(db, event_id)
+        has_bookings = db.scalar(
+            select(Booking.id).where(Booking.event_id == event_id).limit(1)
+        )
+        if has_bookings is not None:
+            raise EventHasBookingsError("Cannot delete an event that has existing bookings.")
         db.delete(event)
         db.commit()
 
     def add_seats(self, db: Session, event_id: int, seats: int) -> Event:
         event = self.get_event_or_raise(db, event_id)
-        event.seats_available += seats
+        db.execute(
+            update(Event)
+            .where(Event.id == event_id)
+            .values(seats_available=Event.seats_available + seats)
+        )
         db.commit()
         db.refresh(event)
         return event

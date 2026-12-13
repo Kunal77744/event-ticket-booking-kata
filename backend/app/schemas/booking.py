@@ -1,11 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StrictInt
 
 
 class BookTicketsRequest(BaseModel):
-    tickets: int | float | bool
+    tickets: StrictInt
 
 
 class BookingResponse(BaseModel):

@@ -1,15 +1,25 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import Base, SessionLocal, engine
+from app.core.seed import ensure_startup_admin
 from app.models import Booking, Event, User  # noqa: F401
 from app.routers.auth import router as auth_router
 from app.routers.bookings import router as bookings_router
 from app.routers.events import router as events_router
 
-Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title=settings.app_name)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        ensure_startup_admin(db)
+    yield
+
+
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
 app.include_router(auth_router)
 app.include_router(events_router)

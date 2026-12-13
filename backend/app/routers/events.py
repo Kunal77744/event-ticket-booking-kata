@@ -11,6 +11,7 @@ from app.models.user import User
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
 from app.services.event_service import (
     DuplicateEventCodeError,
+    EventHasBookingsError,
     EventNotFoundError,
     EventSearchFilters,
     EventService,
@@ -94,4 +95,6 @@ def delete_event(
         event_service.delete_event(db, event_id)
     except EventNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except EventHasBookingsError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)

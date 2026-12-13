@@ -73,8 +73,11 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+# Optional: seed demo events (upcoming, sold-out, past) and startup admin
+python -m app.core.seed
 uvicorn app.main:app --reload --port 8000
 ```
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` (see `backend/.env.example`) to automatically create/promote an admin account on backend startup idempotently.
 
 ### 3. Frontend (`frontend/`)
 ```bash
@@ -89,12 +92,12 @@ The Vite dev server runs at `http://localhost:5173` and proxies `/api` requests 
 ## Test Report
 
 ### Backend (`pytest -v --tb=short` inside `backend/`)
-- **Result**: **27 passed** (0 failed)
+- **Result**: **36 passed** (0 failed)
 - **Breakdown**:
   - `tests/test_booking_service.py`: 11 unit tests covering seat availability, whole-number validation, past-event rejection, pricing calculation, ownership checks, cancellation window, seat restoration, and duplicate cancellation prevention.
-  - `tests/test_auth_api.py`: 5 integration tests covering registration, duplicate email rejection, JWT issuance, invalid login rejection, and enforcing `role="user"` on public registration.
-  - `tests/test_events_api.py`: 5 integration tests covering admin role enforcement, unique `event_code` on create/update, upcoming event listing, search filters, and default exclusion of past events in search.
-  - `tests/test_bookings_api.py`: 6 integration tests covering ticket booking, `My Bookings`, admin-only seat addition + validation, ownership-enforced cancellation, and late-cancellation rejection.
+  - `tests/test_auth_api.py`: 7 integration tests covering registration, `EmailStr` validation, duplicate email rejection, JWT issuance, invalid login rejection, enforcing `role="user"` on public registration, and idempotent startup admin creation.
+  - `tests/test_events_api.py`: 7 integration tests covering admin role enforcement, unique `event_code` on create/update, `409 Conflict` when deleting events with bookings, upcoming event listing, search filters, default past-event exclusion in search, and idempotent demo seeding.
+  - `tests/test_bookings_api.py`: 11 integration & concurrency tests covering `StrictInt` ticket counts, atomic ticket booking (preventing concurrent overselling), `My Bookings`, admin-only seat addition + validation, ownership-enforced atomic cancellation (preventing double seat restoration), and late-cancellation rejection.
 - **Database Isolation**: Integration tests use per-test file-based SQLite databases (`tmp_path / "test_ticket_booking.db"`).
 
 ### Frontend (`npm test` & `npm run build` inside `frontend/`)
