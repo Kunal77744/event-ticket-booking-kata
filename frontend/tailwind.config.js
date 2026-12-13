@@ -1,8 +1,40 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx}'],
+  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        accent: '#D97707',
+        success: '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        warning: '#B45309',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#003629',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B4D3E',
+        'light-error': '#BA1A1A',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-surface': '#F9FAF7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F1',
+        'light-surface-container': '#EDEEEB',
+        'light-surface-container-highest': '#E2E3E0',
+        'light-on-surface': '#191C1B',
+        'light-surface-variant': '#DCE5DF',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#707974',
+        'light-outline-variant': '#C0C9C3',
+      },
+      fontFamily: {
+        headline: ['"Sora"', 'sans-serif'],
+        body: ['"Instrument Sans"', 'sans-serif'],
+        mono: ['"Fira Code"', 'monospace'],
+      },
+    },
   },
   plugins: [],
 };

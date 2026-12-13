@@ -49,16 +49,16 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
   }
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm border border-indigo-200 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-slate-900">
+    <section className="rounded-xl bg-light-surface-container-lowest p-5 sm:p-6 border border-light-outline-variant space-y-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-headline text-base font-bold text-light-on-surface">
           {editingEvent ? 'Admin: Update Event' : 'Admin: Manage Events'}
         </h2>
         {editingEvent && (
           <button
             type="button"
             onClick={onCancelEdit}
-            className="text-xs font-medium text-slate-600 hover:text-slate-900"
+            className="text-xs font-semibold text-light-on-surface-variant hover:text-light-on-surface"
           >
             Cancel Edit
           </button>
@@ -72,7 +72,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Event Code"
           value={form.event_code}
           onChange={(e) => updateField('event_code', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2 text-sm text-light-on-surface focus:border-light-primary focus:outline-none"
         />
         <input
           type="text"
@@ -80,7 +80,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Event Name"
           value={form.name}
           onChange={(e) => updateField('name', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2 text-sm text-light-on-surface focus:border-light-primary focus:outline-none"
         />
         <input
           type="text"
@@ -88,12 +88,12 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Venue"
           value={form.venue}
           onChange={(e) => updateField('venue', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2 text-sm text-light-on-surface focus:border-light-primary focus:outline-none"
         />
         <select
           value={form.category}
           onChange={(e) => updateField('category', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-sm text-light-on-surface focus:border-light-primary focus:outline-none"
         >
           {EVENT_CATEGORIES.map((cat) => (
             <option key={cat.value} value={cat.value}>
@@ -106,7 +106,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           required
           value={form.date_time}
           onChange={(e) => updateField('date_time', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-sm text-light-on-surface tabular-nums focus:border-light-primary focus:outline-none"
         />
         <input
           type="number"
@@ -116,7 +116,7 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Ticket Price"
           value={form.ticket_price}
           onChange={(e) => updateField('ticket_price', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-sm text-light-on-surface tabular-nums focus:border-light-primary focus:outline-none"
         />
         <input
           type="number"
@@ -125,11 +125,11 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           placeholder="Seats Available"
           value={form.seats_available}
           onChange={(e) => updateField('seats_available', e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-2 text-sm text-light-on-surface tabular-nums focus:border-light-primary focus:outline-none"
         />
         <button
           type="submit"
-          className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 transition"
+          className="w-full rounded-lg bg-light-primary px-4 py-2 text-sm font-semibold text-light-on-primary hover:bg-light-primary-container transition-colors"
         >
           {editingEvent ? 'Update Event' : 'Create Event'}
         </button>
