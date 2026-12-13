@@ -49,17 +49,16 @@ def register_user(
     name: str = "Test User",
     email: str = "user@example.com",
     password: str = "StrongPass123!",
-    role: str = "user",
+    role: str | None = None,
 ):
-    return client.post(
-        "/api/auth/register",
-        json={
-            "name": name,
-            "email": email,
-            "password": password,
-            "role": role,
-        },
-    )
+    payload: dict[str, str] = {
+        "name": name,
+        "email": email,
+        "password": password,
+    }
+    if role is not None:
+        payload["role"] = role
+    return client.post("/api/auth/register", json=payload)
 
 
 def login_and_get_headers(
@@ -74,3 +73,24 @@ def login_and_get_headers(
     )
     token = response.json().get("access_token", "")
     return {"Authorization": f"Bearer {token}"}
+
+
+def create_admin_and_get_headers(
+    client: TestClient,
+    db_session: Session,
+    *,
+    name: str = "Admin",
+    email: str = "admin@example.com",
+    password: str = "StrongPass123!",
+) -> dict[str, str]:
+    """Register a user and promote them to admin directly in the test DB."""
+    from sqlalchemy import select
+
+    from app.models.user import User
+
+    register_user(client, name=name, email=email, password=password)
+    admin_user = db_session.scalar(select(User).where(User.email == email.strip().lower()))
+    assert admin_user is not None
+    admin_user.role = "admin"
+    db_session.commit()
+    return login_and_get_headers(client, email=email, password=password)

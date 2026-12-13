@@ -56,3 +56,16 @@ def test_login_with_invalid_credentials_is_rejected(client: TestClient):
 
     assert wrong_password.status_code == 401
     assert unknown_user.status_code == 401
+
+
+def test_register_ignores_admin_role_in_payload_and_assigns_user_role(client: TestClient):
+    response = register_user(
+        client,
+        name="Mallory",
+        email="mallory@example.com",
+        password="Password123!",
+        role="admin",
+    )
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "user"

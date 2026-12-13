@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
-from tests.conftest import login_and_get_headers, register_user
+from tests.conftest import create_admin_and_get_headers, login_and_get_headers, register_user
 
 
 def _event_payload(
@@ -27,17 +28,19 @@ def _event_payload(
     }
 
 
-def _setup_user_and_admin_headers(client: TestClient) -> tuple[dict[str, str], dict[str, str]]:
-    register_user(client, name="Regular", email="user@example.com", role="user")
-    register_user(client, name="Admin", email="admin@example.com", role="admin")
+def _setup_user_and_admin_headers(
+    client: TestClient,
+    db_session: Session,
+) -> tuple[dict[str, str], dict[str, str]]:
+    register_user(client, name="Regular", email="user@example.com")
     return (
         login_and_get_headers(client, email="user@example.com"),
-        login_and_get_headers(client, email="admin@example.com"),
+        create_admin_and_get_headers(client, db_session, email="admin@example.com"),
     )
 
 
-def test_create_event_requires_admin_role(client: TestClient):
-    user_headers, admin_headers = _setup_user_and_admin_headers(client)
+def test_create_event_requires_admin_role(client: TestClient, db_session: Session):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client, db_session)
     payload = _event_payload()
 
     unauth_res = client.post("/api/events", json=payload)
@@ -50,8 +53,8 @@ def test_create_event_requires_admin_role(client: TestClient):
     assert admin_res.json()["event_code"] == "CONF-101"
 
 
-def test_create_and_update_event_reject_duplicate_event_code(client: TestClient):
-    _, admin_headers = _setup_user_and_admin_headers(client)
+def test_create_and_update_event_reject_duplicate_event_code(client: TestClient, db_session: Session):
+    _, admin_headers = _setup_user_and_admin_headers(client, db_session)
 
     first = client.post("/api/events", json=_event_payload(event_code="UNIQ-1"), headers=admin_headers)
     second = client.post("/api/events", json=_event_payload(event_code="UNIQ-2"), headers=admin_headers)
@@ -70,8 +73,8 @@ def test_create_and_update_event_reject_duplicate_event_code(client: TestClient)
     assert dup_update.status_code in (400, 409)
 
 
-def test_list_upcoming_events_excludes_past_events(client: TestClient):
-    user_headers, admin_headers = _setup_user_and_admin_headers(client)
+def test_list_upcoming_events_excludes_past_events(client: TestClient, db_session: Session):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client, db_session)
     client.post("/api/events", json=_event_payload(event_code="PAST-1", days_offset=-2), headers=admin_headers)
     client.post("/api/events", json=_event_payload(event_code="FUT-1", days_offset=5), headers=admin_headers)
 
@@ -83,8 +86,8 @@ def test_list_upcoming_events_excludes_past_events(client: TestClient):
     assert "PAST-1" not in codes
 
 
-def test_search_events_filters_by_name_venue_category_date_and_price(client: TestClient):
-    user_headers, admin_headers = _setup_user_and_admin_headers(client)
+def test_search_events_filters_by_name_venue_category_date_and_price(client: TestClient, db_session: Session):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client, db_session)
     client.post(
         "/api/events",
         json=_event_payload(
@@ -129,8 +132,8 @@ def test_search_events_filters_by_name_venue_category_date_and_price(client: Tes
     assert by_date.status_code == 200 and [e["event_code"] for e in by_date.json()] == ["TECH-1"]
 
 
-def test_search_events_excludes_past_events_by_default(client: TestClient):
-    user_headers, admin_headers = _setup_user_and_admin_headers(client)
+def test_search_events_excludes_past_events_by_default(client: TestClient, db_session: Session):
+    user_headers, admin_headers = _setup_user_and_admin_headers(client, db_session)
     client.post(
         "/api/events",
         json=_event_payload(event_code="PAST-ROCK", name="Rock Classic", days_offset=-3),
