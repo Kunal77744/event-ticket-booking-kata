@@ -1,3 +1,5 @@
+import { formatDateTime } from '../utils/format.js';
+
 export default function MyBookingsView({ bookings, onCancel }) {
   return (
     <section className="space-y-4">
@@ -33,7 +35,7 @@ export default function MyBookingsView({ bookings, onCancel }) {
                   </div>
                   <p className="text-sm text-slate-600">
                     {booking.tickets} ticket(s) · Total: ₹{booking.total_price} · Booked{' '}
-                    {new Date(booking.booked_at).toLocaleString()}
+                    {formatDateTime(booking.booked_at)}
                   </p>
                 </div>
 

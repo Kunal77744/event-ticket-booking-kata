@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calendar, MapPin, Tag, Users } from 'lucide-react';
+import { formatDateTime } from '../utils/format.js';
 
 export default function EventCard({ event, isAdmin, onBook, onEdit, onDelete, onAddSeats }) {
   const [tickets, setTickets] = useState(1);
@@ -33,7 +34,7 @@ export default function EventCard({ event, isAdmin, onBook, onEdit, onDelete, on
           </div>
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-slate-400" />
-            <span>{new Date(event.date_time).toLocaleString()}</span>
+            <span>{formatDateTime(event.date_time)}</span>
           </div>
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-slate-400" />
