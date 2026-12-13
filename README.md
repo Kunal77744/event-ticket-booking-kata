@@ -62,7 +62,9 @@ A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLAlchem
 ```bash
 docker compose up -d
 ```
-Alternatively, configure `backend/.env` from `backend/.env.example` to point `DATABASE_URL` to PostgreSQL or a file-based SQLite database (e.g., `sqlite:///./ticket_booking.db`).
+`docker-compose.yml` exposes the Docker PostgreSQL 16 container (`ticket_booking_db`) on host port `5433` (`5433:5432`) so it does not conflict with any local PostgreSQL installation on port `5432`.
+
+Copy `backend/.env.example` to `backend/.env` to connect to Docker PostgreSQL (`postgresql+psycopg://postgres:postgres@localhost:5433/ticket_booking`), or adjust `DATABASE_URL` in `backend/.env` for a local PostgreSQL instance or file-based SQLite (`sqlite:///./ticket_booking.db`).
 
 ### 2. Backend (`backend/`)
 ```bash
