@@ -1,182 +1,37 @@
-import { useCallback, useEffect, useState } from 'react';
 import { LogOut, Ticket } from 'lucide-react';
-import {
-  addEventSeats,
-  bookEventTickets,
-  cancelBooking,
-  createEvent,
-  decodeTokenRole,
-  deleteEvent,
-  fetchMyBookings,
-  fetchUpcomingEvents,
-  loginUser,
-  registerUser,
-  searchEvents,
-  updateEvent,
-} from './api.js';
 import AdminEventPanel from './components/AdminEventPanel.jsx';
+import AlertBanner from './components/AlertBanner.jsx';
 import AuthView from './components/AuthView.jsx';
 import EventCard from './components/EventCard.jsx';
 import EventFilters from './components/EventFilters.jsx';
 import MyBookingsView from './components/MyBookingsView.jsx';
+import { useBookingApp } from './hooks/useBookingApp.js';
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem('token') || '');
-  const [view, setView] = useState('events');
-  const [events, setEvents] = useState([]);
-  const [bookings, setBookings] = useState([]);
-  const [editingEvent, setEditingEvent] = useState(null);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-
-  const role = decodeTokenRole(token);
-  const isAdmin = role === 'admin';
-
-  const loadEvents = useCallback(async (activeToken) => {
-    if (!activeToken) return;
-    try {
-      const data = await fetchUpcomingEvents(activeToken);
-      setEvents(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  }, []);
-
-  const loadBookings = useCallback(async (activeToken) => {
-    if (!activeToken) return;
-    try {
-      const data = await fetchMyBookings(activeToken);
-      setBookings(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (token) {
-      loadEvents(token);
-    }
-  }, [token, loadEvents]);
-
-  async function handleRegister(payload) {
-    setError('');
-    setNotice('');
-    try {
-      await registerUser(payload);
-      setNotice('Account created. Please sign in.');
-      return true;
-    } catch (err) {
-      setError(err.message);
-      return false;
-    }
-  }
-
-  async function handleLogin(payload) {
-    setError('');
-    setNotice('');
-    try {
-      const data = await loginUser(payload);
-      localStorage.setItem('token', data.access_token);
-      setToken(data.access_token);
-      setView('events');
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('token');
-    setToken('');
-    setEvents([]);
-    setBookings([]);
-    setEditingEvent(null);
-    setError('');
-    setNotice('');
-  }
-
-  async function handleSearch(filters) {
-    setError('');
-    try {
-      const data = await searchEvents(token, filters);
-      setEvents(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function handleBook(eventId, tickets) {
-    setError('');
-    setNotice('');
-    try {
-      await bookEventTickets(token, eventId, tickets);
-      setNotice('Tickets booked successfully.');
-      await loadEvents(token);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function handleSaveEvent(payload) {
-    setError('');
-    setNotice('');
-    try {
-      if (editingEvent) {
-        await updateEvent(token, editingEvent.id, payload);
-        setNotice('Event updated.');
-        setEditingEvent(null);
-      } else {
-        await createEvent(token, payload);
-        setNotice('Event created.');
-      }
-      await loadEvents(token);
-      return true;
-    } catch (err) {
-      setError(err.message);
-      return false;
-    }
-  }
-
-  async function handleDeleteEvent(eventId) {
-    setError('');
-    setNotice('');
-    try {
-      await deleteEvent(token, eventId);
-      setNotice('Event deleted.');
-      await loadEvents(token);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function handleAddSeats(eventId, seats) {
-    setError('');
-    setNotice('');
-    try {
-      await addEventSeats(token, eventId, seats);
-      setNotice(`Added ${seats} seats.`);
-      await loadEvents(token);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function handleOpenBookings() {
-    setView('bookings');
-    await loadBookings(token);
-  }
-
-  async function handleCancelBooking(bookingId) {
-    setError('');
-    setNotice('');
-    try {
-      await cancelBooking(token, bookingId);
-      setNotice('Booking cancelled and seats restored.');
-      await loadBookings(token);
-      await loadEvents(token);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
+  const {
+    token,
+    role,
+    isAdmin,
+    view,
+    setView,
+    events,
+    bookings,
+    editingEvent,
+    setEditingEvent,
+    error,
+    notice,
+    loadEvents,
+    handleRegister,
+    handleLogin,
+    handleLogout,
+    handleSearch,
+    handleBook,
+    handleSaveEvent,
+    handleDeleteEvent,
+    handleAddSeats,
+    handleOpenBookings,
+    handleCancelBooking,
+  } = useBookingApp();
 
   if (!token) {
     return (
@@ -239,16 +94,8 @@ export default function App() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {notice && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
-            {notice}
-          </div>
-        )}
-        {error && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
-            {error}
-          </div>
-        )}
+        <AlertBanner type="info" message={notice} />
+        <AlertBanner type="error" message={error} />
 
         {view === 'bookings' ? (
           <MyBookingsView bookings={bookings} onCancel={handleCancelBooking} />
@@ -262,7 +109,7 @@ export default function App() {
               />
             )}
 
-            <EventFilters onSearch={handleSearch} onReset={() => loadEvents(token)} />
+            <EventFilters onSearch={handleSearch} onReset={loadEvents} />
 
             <section className="space-y-4">
               <h2 className="text-xl font-bold text-slate-900">Upcoming Events</h2>

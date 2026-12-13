@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { EVENT_CATEGORIES } from '../constants.js';
 
 const EMPTY_FORM = {
   event_code: '',
@@ -98,10 +99,11 @@ export default function AdminEventPanel({ editingEvent, onSave, onCancelEdit }) 
           onChange={(e) => updateField('category', e.target.value)}
           className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
         >
-          <option value="concert">Concert</option>
-          <option value="conference">Conference</option>
-          <option value="sports">Sports</option>
-          <option value="theatre">Theatre</option>
+          {EVENT_CATEGORIES.map((cat) => (
+            <option key={cat.value} value={cat.value}>
+              {cat.label}
+            </option>
+          ))}
         </select>
         <input
           type="datetime-local"

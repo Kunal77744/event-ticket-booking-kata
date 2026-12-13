@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Ticket } from 'lucide-react';
+import AlertBanner from './AlertBanner.jsx';
 
 export default function AuthView({ onLogin, onRegister, error, notice }) {
   const [mode, setMode] = useState('login');
@@ -56,16 +57,10 @@ export default function AuthView({ onLogin, onRegister, error, notice }) {
           </button>
         </div>
 
-        {notice && (
-          <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-700">
-            {notice}
-          </div>
-        )}
-        {error && (
-          <div className="mb-4 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-sm text-rose-700">
-            {error}
-          </div>
-        )}
+        <div className="space-y-3 mb-4">
+          <AlertBanner type="info" message={notice} />
+          <AlertBanner type="error" message={error} />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (

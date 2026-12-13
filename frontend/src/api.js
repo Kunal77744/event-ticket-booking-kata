@@ -1,12 +1,22 @@
-function authHeaders(token) {
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
+async function requestJson(url, { method = 'GET', token, body } = {}) {
+  const headers = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
 
-async function requestJson(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
   if (response.status === 204) {
     return null;
   }
+
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data.detail || `Request failed (${response.status})`);
@@ -26,25 +36,15 @@ export function decodeTokenRole(token) {
 }
 
 export function registerUser(payload) {
-  return requestJson('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  return requestJson('/api/auth/register', { method: 'POST', body: payload });
 }
 
 export function loginUser(payload) {
-  return requestJson('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  return requestJson('/api/auth/login', { method: 'POST', body: payload });
 }
 
 export function fetchUpcomingEvents(token) {
-  return requestJson('/api/events', {
-    headers: authHeaders(token),
-  });
+  return requestJson('/api/events', { token });
 }
 
 export function searchEvents(token, filters) {
@@ -54,59 +54,41 @@ export function searchEvents(token, filters) {
       params.set(key, value);
     }
   });
-  return requestJson(`/api/events/search?${params.toString()}`, {
-    headers: authHeaders(token),
-  });
+  return requestJson(`/api/events/search?${params.toString()}`, { token });
 }
 
 export function createEvent(token, payload) {
-  return requestJson('/api/events', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
-    body: JSON.stringify(payload),
-  });
+  return requestJson('/api/events', { method: 'POST', token, body: payload });
 }
 
 export function updateEvent(token, eventId, payload) {
-  return requestJson(`/api/events/${eventId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
-    body: JSON.stringify(payload),
-  });
+  return requestJson(`/api/events/${eventId}`, { method: 'PUT', token, body: payload });
 }
 
 export function deleteEvent(token, eventId) {
-  return requestJson(`/api/events/${eventId}`, {
-    method: 'DELETE',
-    headers: authHeaders(token),
-  });
+  return requestJson(`/api/events/${eventId}`, { method: 'DELETE', token });
 }
 
 export function addEventSeats(token, eventId, seats) {
   return requestJson(`/api/events/${eventId}/add-seats`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
-    body: JSON.stringify({ seats }),
+    token,
+    body: { seats },
   });
 }
 
 export function bookEventTickets(token, eventId, tickets) {
   return requestJson(`/api/events/${eventId}/book`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
-    body: JSON.stringify({ tickets }),
+    token,
+    body: { tickets },
   });
 }
 
 export function fetchMyBookings(token) {
-  return requestJson('/api/bookings/me', {
-    headers: authHeaders(token),
-  });
+  return requestJson('/api/bookings/me', { token });
 }
 
 export function cancelBooking(token, bookingId) {
-  return requestJson(`/api/bookings/${bookingId}/cancel`, {
-    method: 'POST',
-    headers: authHeaders(token),
-  });
+  return requestJson(`/api/bookings/${bookingId}/cancel`, { method: 'POST', token });
 }
