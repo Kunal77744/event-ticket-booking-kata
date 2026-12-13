@@ -58,15 +58,11 @@ class EventService:
         return event
 
     def list_upcoming_events(self, db: Session) -> list[Event]:
-        stmt = (
-            select(Event)
-            .where(Event.date_time > now_naive_utc())
-            .order_by(Event.date_time.asc())
-        )
+        stmt = self._upcoming_events_query().order_by(Event.date_time.asc())
         return list(db.scalars(stmt).all())
 
     def search_events(self, db: Session, filters: EventSearchFilters) -> list[Event]:
-        stmt = select(Event).where(Event.date_time > now_naive_utc())
+        stmt = self._upcoming_events_query()
 
         if filters.name:
             stmt = stmt.where(Event.name.ilike(f"%{filters.name.strip()}%"))
@@ -112,6 +108,10 @@ class EventService:
         db.commit()
         db.refresh(event)
         return event
+
+    @staticmethod
+    def _upcoming_events_query():
+        return select(Event).where(Event.date_time > now_naive_utc())
 
     @staticmethod
     def _ensure_unique_event_code(
